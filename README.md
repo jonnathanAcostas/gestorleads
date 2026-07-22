@@ -1,40 +1,40 @@
-# CRM Recepción de Leads - Monorepo Arquitectura Hexagonal
+# CRM Recepción de Leads - Monorepo Arquitectura Hexagonal Pura (3 Capas)
 
 Este repositorio contiene la arquitectura base para un sistema **CRM de Recepción y Gestión de Leads**, organizado en una estructura **Monorepo**:
 
-1. **`backend/`**: Servidor Node.js desarrollado con **NestJS** (Arquitectura Hexagonal Global por Capas).
-2. **`frontend/`**: Aplicación web desarrollada con **Angular** (Arquitectura Hexagonal Global por Capas).
+1. **`backend/`**: Servidor Node.js desarrollado con **NestJS** (Arquitectura Hexagonal Pura en 3 Capas).
+2. **`frontend/`**: Aplicación web desarrollada con **Angular** (Arquitectura Hexagonal Pura en 3 Capas).
 
 ---
 
-## 🏛️ Arquitectura Hexagonal (Puertos y Adaptadores)
+## 🏛️ Las 3 Capas de la Arquitectura Hexagonal
 
-El proyecto sigue la **Arquitectura Hexagonal**, organizando el software en capas concéntricas:
+Tanto el Frontend como el Backend están estructurados de forma simétrica utilizando **exclusivamente las 3 capas concéntricas puras**:
 
 ```
-                      +----------------------------------+
-                      |     Infraestructura (Driving)    |
-                      |  REST API, Webhooks, Vistas UI   |
-                      +----------------+-----------------+
-                                       |
-                                       v  (Usa Puertos In)
-                      +----------------+-----------------+
-                      |        Capa de Aplicación        |
-                      |  Casos de Uso, DTOs, Puertos In  |
-                      +----------------+-----------------+
-                                       |
-                                       v
-                      +----------------+-----------------+
-                      |        Capa de Dominio           |
-                      |  Entidades, Value Objects,       |
-                      |  Servicios de Dominio            |
-                      +----------------+-----------------+
-                                       ^
-                                       | (Implementa Puertos Out)
-                      +----------------+-----------------+
-                      |    Infraestructura (Driven)      |
-                      | PostgreSQL/ORM, Email/WhatsApp |
-                      +----------------------------------+
+                      +------------------------------------+
+                      |       3. INFRAESTRUCTURA           |
+                      | REST API, Webhooks, Guards, UI     |
+                      +------------------+-----------------+
+                                         |
+                                         v  (Usa Puertos In)
+                      +------------------+-----------------+
+                      |        2. APLICACIÓN               |
+                      | Casos de Uso, Fachadas, DTOs       |
+                      +------------------+-----------------+
+                                         |
+                                         v
+                      +------------------+-----------------+
+                      |        1. DOMINIO                  |
+                      | Entidades, Modelos,              |
+                      | Puertos (Interfaces)               |
+                      +------------------+-----------------+
+                                         ^
+                                         | (Implementa Puertos Out)
+                      +------------------+-----------------+
+                      |       3. INFRAESTRUCTURA           |
+                      | Persistencia DB, Email, Clients    |
+                      +------------------------------------+
 ```
 
 ---
@@ -45,20 +45,18 @@ El proyecto sigue la **Arquitectura Hexagonal**, organizando el software en capa
 /
 ├── README.md               <-- Explicación global de arquitectura
 ├── .gitignore
-├── backend/                <-- API REST NestJS (Hexagonal Global por Capas)
-│   ├── README.md           <-- Documentación del backend
+├── backend/                <-- API REST NestJS (3 Capas Puras)
+│   ├── README.md           <-- Documentación detallada del backend
 │   └── src/
-│       ├── domain/         <-- Entidades y Puertos (leads, agents, interactions)
-│       ├── application/    <-- Casos de Uso y DTOs (leads, agents, interactions)
-│       └── infrastructure/ <-- Controladores REST, Persistencia y Notificaciones
-└── frontend/               <-- App Angular (Hexagonal Global por Capas)
-    ├── README.md           <-- Documentación del frontend
+│       ├── domain/         <-- 1. Capa de Dominio (leads, agents, interactions)
+│       ├── application/    <-- 2. Capa de Aplicación (leads, agents, interactions)
+│       └── infrastructure/ <-- 3. Capa de Infraestructura (controllers, persistence, guards, interceptors, modules)
+└── frontend/               <-- App Angular (3 Capas Puras)
+    ├── README.md           <-- Documentación detallada del frontend
     └── src/app/
-        ├── core/           <-- Guards, Interceptores, Servicios Globales
-        ├── domain/         <-- Modelos e Interfaces de Puertos del Frontend
-        ├── application/    <-- Fachadas y Estado Reactivo (Signals / RxJS)
-        ├── infrastructure/ <-- Adaptadores HTTP API y UI (Componentes y Páginas)
-        └── shared/         <-- Pipes, Directivas y Helpers reutilizables
+        ├── domain/         <-- 1. Capa de Dominio (leads, agents, interactions)
+        ├── application/    <-- 2. Capa de Aplicación (leads, agents, interactions)
+        └── infrastructure/ <-- 3. Capa de Infraestructura (adapters, guards, interceptors, services, ui)
 ```
 
 Para más información detallada:
