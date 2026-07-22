@@ -1,76 +1,47 @@
-# Backend CRM - Arquitectura Hexagonal en NestJS
+# Backend CRM - Arquitectura Hexagonal Global por Capas en NestJS
 
-Este proyecto representa la arquitectura del backend para el sistema de **Recepción y Gestión de Leads CRM**, construido sobre **Node.js** utilizando la estructura modular de **NestJS** adaptada a los estándares de **Arquitectura Hexagonal (Puertos y Adaptadores)**.
+Este proyecto representa la arquitectura del backend para el sistema de **Recepción y Gestión de Leads CRM**, construido sobre **Node.js** utilizando una **Arquitectura Hexagonal Global (Package by Layer)** organizada en tres capas concéntricas principales dentro de `src/`:
 
 ---
 
-##  Capas de la Arquitectura Hexagonal en NestJS
-
-Cada módulo de negocio dentro de `src/modules/` (ejemplo: `leads`) se divide rigurosamente en tres capas principales:
+## 🏛️ Estructura de Capas Globals en NestJS
 
 ```
-src/modules/leads/
-├── domain/                  <-- Capa de Dominio (Pura, sin NestJS ni ORMs)
-│   ├── models/              <-- Entidades de Dominio y Value Objects (Lead, LeadStatus)
-│   ├── repositories/        <-- Puertos de Salida (LeadRepository.interface.ts)
-│   ├── services/            <-- Lógica de negocio pura entre entidades (Deduplicación/Asignación)
-│   └── exceptions/          <-- Excepciones de negocio (LeadNotFoundException)
+src/
+├── domain/                      <-- Capa de Dominio Global (Pura, sin dependencias externas)
+│   ├── leads/                   <-- Entidades, Value Objects y Puertos de Repositorios de Leads
+│   ├── agents/                  <-- Entidades y Puertos de Agentes
+│   └── interactions/            <-- Entidades y Puertos de Interacciones
 │
-├── application/             <-- Capa de Aplicación (Casos de Uso de Recepción/Gestión)
-│   ├── use-cases/           <-- Casos de uso (ReceiveLeadUseCase, AssignLeadUseCase)
-│   ├── dtos/                <-- DTOs de entrada/salida (ReceiveLeadDto, LeadResponseDto)
-│   └── ports/               <-- Puertos In (Casos de uso) y Puertos Out (NotificationPort)
+├── application/                 <-- Capa de Aplicación Global (Casos de Uso)
+│   ├── leads/                   <-- Casos de Uso (ReceiveLead, AssignLead), DTOs y Puertos Out
+│   ├── agents/                  <-- Casos de Uso de Agentes
+│   └── interactions/            <-- Casos de Uso de Interacciones
 │
-└── infrastructure/          <-- Capa de Infraestructura (Dependencias externas y NestJS)
-    ├── adapters/
-    │   ├── controllers/     <-- Driving Adapters: Rest Controllers de NestJS
-    │   ├── persistence/     <-- Driven Adapters: TypeORM / Prisma Repositories & Entities
-    │   └── notifications/   <-- Driven Adapters: Email, SMS, Webhook adaptors
-    └── leads.module.ts      <-- Módulo NestJS que inyecta dependencias asociando Puertos y Adaptadores
+└── infrastructure/              <-- Capa de Infraestructura Global (Framework y Adaptadores)
+    ├── controllers/             <-- Driving Adapters: Controllers REST NestJS
+    ├── persistence/             <-- Driven Adapters: Entidades ORM y Repositorios Concretos
+    ├── notifications/           <-- Driven Adapters: Servicios de Notificación (Email, SMS)
+    └── modules/                 <-- Módulos NestJS que cablean Puertos con Adaptadores
 ```
 
 ---
 
-##  Principios SOLID en el Backend
+## 🎯 Aplicación de Principios SOLID
 
 1. **Responsabilidad Única (SRP)**:
-   - Los **Casos de Uso** en `application/use-cases/` coordinan una única operación de negocio.
-   - Las **Entidades de Dominio** encapsulan reglas de validación de datos del Lead.
-   - Los **Controladores** en `infrastructure/adapters/controllers/` solo mapean peticiones HTTP a llamadas de casos de uso.
+   - **`domain/`**: Define exclusivamente las reglas y entidades del negocio.
+   - **`application/`**: Implementa únicamente la orquestación de los casos de uso.
+   - **`infrastructure/`**: Se enfoca en detalles técnicos (HTTP REST, bases de datos, librerías externas).
 
 2. **Abierto/Cerrado (OCP)**:
-   - La recepción de leads puede provenir de HTTP REST, Webhooks de Meta, RabbitMQ o GraphQL creando un nuevo **Driving Adapter** en `infrastructure/adapters/` sin modificar la capa de negocio (`domain` o `application`).
+   - Nuevos canales de comunicación o adaptadores de base de datos se agregan en `infrastructure/` sin modificar `domain/` ni `application/`.
 
 3. **Sustitución de Liskov (LSP)**:
-   - Las implementaciones de repositorios (`LeadTypeOrmRepository`, `LeadMongoRepository`) heredan/implementan el puerto `LeadRepositoryInterface` de forma intercambiable.
+   - Los repositorios de persistencia en `infrastructure/persistence/repositories/` implementan las interfaces declaradas en `domain/*/repositories/`.
 
 4. **Segregación de Interfaces (ISP)**:
-   - Interfaces pequeñas y enfocadas: `LeadRepositoryInterface` no mezcla métodos de notificación o auditoría.
+   - Cada entidad/dominio tiene sus propios contratos de interfaz (e.g. `LeadRepositoryPort`, `NotificationServicePort`).
 
 5. **Inversión de Dependencias (DIP)**:
-   - Mediante la inyección de dependencias de NestJS (utilizando `custom providers` tokens o símbolos), los Casos de Uso dependen exclusivamente de las interfaces declaradas en `domain/repositories/` y `application/ports/`.
-
----
-
-##  Guía de Inyección de Dependencias en NestJS (Puertos y Adaptadores)
-
-En NestJS, la inversión de dependencias hexagonal se configura en el `leads.module.ts`:
-
-```typescript
-@Module({
-  controllers: [LeadController],
-  providers: [
-    ReceiveLeadUseCase,
-    AssignLeadUseCase,
-    {
-      provide: 'LEAD_REPOSITORY_PORT',
-      useClass: LeadTypeOrmRepository, // Adaptador de infraestructura
-    },
-    {
-      provide: 'NOTIFICATION_SERVICE_PORT',
-      useClass: EmailNotificationAdapter, // Adaptador de infraestructura
-    },
-  ],
-})
-export class LeadsModule {}
-```
+   - Las capas superiores (`domain` y `application`) no dependen de `infrastructure`. Es `infrastructure` quien depende e implementa los puertos de las capas internas.
